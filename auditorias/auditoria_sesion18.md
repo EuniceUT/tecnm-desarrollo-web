@@ -124,4 +124,4 @@ Durante las pruebas observé que no era suficiente devolver el código HTTP 429 
 
 
 ---
-**Firma digital:** [Usuario de GitHub]
+**Firma digital:** [EuniceUT]
