@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+httpx
+pydantic>=2,<3
+python-jose[cryptography]
+passlib[bcrypt]
+sqlalchemy>=2,<3
+alembic
+pytest
+python-dotenv
