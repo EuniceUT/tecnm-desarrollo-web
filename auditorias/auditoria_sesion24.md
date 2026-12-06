@@ -48,7 +48,11 @@ RESULTADO: 1/1 comprobaciones correctas. ¡Resultado logrado!
 ### Prompt que utilicé
 
 ```text
-[Pega aquí tu prompt]
+[Actúa como un desarrollador especializado en Python, SQLAlchemy y Alembic.
+
+Necesito crear una migración inicial para una base de datos SQLite. Genera el código necesario para definir un modelo llamado Libro con los campos id, titulo y anio.
+
+Además, configura correctamente Alembic para que utilice los metadatos del modelo y crea una migración versionada que incluya las funciones upgrade() y downgrade(), donde upgrade cree la tabla libros y downgrade la elimine.]
 ```
 
 ## 4. Decisiones de diseño
