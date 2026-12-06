@@ -77,7 +77,7 @@ Revisaría desde el inicio que todos los archivos de configuración estén compl
 
 ## 6. Evidencia
 
-- **Commit:** [enlace al commit]
+- **Commit:** [https://github.com/EuniceUT/tecnm-desarrollo-web/blob/main/auditorias/auditoria_sesion24.md]
 - **Cuaderno ejecutado:** [https://github.com/EuniceUT/tecnm-desarrollo-web/blob/main/auditorias/sesion24_laboratorio%20(1).ipynb]
 - **Presentación:** https://ijmarquezl.github.io/tecnm-desarrollo-web/presentaciones/sesion24.html
 
