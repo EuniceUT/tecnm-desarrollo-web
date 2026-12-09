@@ -23,8 +23,8 @@ Los roles son una propuesta de reparto; cada integrante debe poder explicar el p
 
 ## 2. Comunicación
 
-- **Canal principal:** por acordar por el equipo.
-- **Frecuencia y tiempos de respuesta:** por acordar.
+- **Canal principal:** Teams / WhatsApp del equipo.
+- **Frecuencia y tiempos de respuesta:** menos de 24 horas en días hábiles, y al menos una reunión antes de cada checkpoint.
 - **Registro de acuerdos:** issues/commits del repositorio y `docs/decisiones.md`.
 
 ## 3. Trabajo en Git

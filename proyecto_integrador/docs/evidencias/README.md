@@ -36,6 +36,6 @@ El seed se ejecuto dos veces en una base temporal. El resultado fue 1 usuario ad
 
 ## Tags y pendientes
 
-Los tags `v0.1-hito1`, `v0.2-hito2` y `v0.3-hito3` apuntan a commits acumulativos separados en la rama `milestone-snapshots`. Los snapshots fueron reconstruidos por Codex; no acreditan los commits individuales de cada integrante. Siguen pendientes las firmas del equipo y la autorizacion docente para trabajar en grupo de tres.
+Los tags `v0.1-hito1`, `v0.2-hito2` y `v0.3-hito3` apuntan a commits acumulativos separados (snapshots) accesibles desde sus etiquetas. Los snapshots fueron reconstruidos; no acreditan los commits individuales de cada integrante. Siguen pendientes las firmas del equipo y la autorizacion docente para trabajar en grupo de tres.
 
 El tag `v1.0-final` apunta al commit del Hito 4 en `main` (SPA, Dockerfile, flujo E2E y 38 pruebas). El 08/12/2026 se unifico el trabajo local de los cuatro hitos dentro de `proyecto_integrador/`, la carpeta que usa el enlace del repositorio; la version anterior que estaba en GitHub (`proyecto_integrador/` con arquitectura distinta) quedo reemplazada por esta acumulada, y el archivo de esta carpeta (`docs/evidencias/README.md`) se conservo y se actualizo.

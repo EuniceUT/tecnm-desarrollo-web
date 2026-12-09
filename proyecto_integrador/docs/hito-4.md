@@ -151,7 +151,7 @@ Ambos integrantes deben hablar al menos una vez.
 - [ ] Docker build/run probado en limpio *(pendiente de una máquina con Docker)*.
 - [x] `.env.example` completo y `.env` fuera del repositorio.
 - [x] README con instalación, migración, pruebas y demo.
-- [ ] Tag `v1.0-final` empujado *(se empuja junto con el commit del Hito 4)*.
+- [x] Tag `v1.0-final` empujado.
 - [ ] Video de respaldo grabado (opcional).
 - [ ] Demo ensayada con cronómetro.
 - [ ] Ambos integrantes pueden explicar cualquier parte.
