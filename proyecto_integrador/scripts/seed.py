@@ -16,7 +16,6 @@ Crea:
 
 No usa datos personales reales ni credenciales predeterminadas.
 """
-import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -25,11 +24,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import inspect, select  # noqa: E402
 
+from src.core.config import obtener_config  # noqa: E402
 from src.core.security import hash_password  # noqa: E402
 from src.db.session import SessionLocal, engine  # noqa: E402
 from src.models.orm import TableroORM, TareaORM, UsuarioORM  # noqa: E402
 
-ADMIN_USUARIO = os.getenv("SEED_ADMIN_USERNAME", "admin")
+ADMIN_USUARIO = obtener_config().SEED_ADMIN_USERNAME
 
 TABLEROS_EJEMPLO = [
     (
@@ -76,7 +76,7 @@ TABLEROS_EJEMPLO = [
 
 
 def main() -> None:
-    clave = os.getenv("SEED_ADMIN_PASSWORD", "").strip()
+    clave = obtener_config().SEED_ADMIN_PASSWORD.strip()
     if not clave:
         sys.exit(
             "Define SEED_ADMIN_PASSWORD en .env (o como variable de entorno) "

@@ -16,6 +16,8 @@ class Configuracion(BaseSettings):
     ALGORITMO_JWT: str = "HS256"
     EXPIRA_MINUTOS: int = 60
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5500"
+    SEED_ADMIN_USERNAME: str = "admin"
+    SEED_ADMIN_PASSWORD: str = ""
 
     @property
     def origenes_cors(self) -> list[str]:
