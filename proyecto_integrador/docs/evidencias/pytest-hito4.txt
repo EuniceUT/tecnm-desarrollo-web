@@ -1,0 +1,55 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Alumno Biblioteca 03\OneDrive\Documents\Proyecto predeterminado\Proyecto integrador\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Alumno Biblioteca 03\OneDrive\Documents\Proyecto predeterminado\Proyecto integrador
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+tests/test_hito1.py::test_01_crear_tablero_valido PASSED                 [  2%]
+tests/test_hito1.py::test_02_crear_tablero_invalido PASSED               [  5%]
+tests/test_hito1.py::test_03_listar_tableros PASSED                      [  7%]
+tests/test_hito1.py::test_04_crear_tarea_valida PASSED                   [ 10%]
+tests/test_hito1.py::test_05_tarea_en_tablero_inexistente PASSED         [ 13%]
+tests/test_hito1.py::test_06_eliminar_tarea PASSED                       [ 15%]
+tests/test_hito1.py::test_07_obtener_tarea_eliminada PASSED              [ 18%]
+tests/test_hito1.py::test_08_metodo_no_permitido PASSED                  [ 21%]
+tests/test_hito2.py::test_01_registro_valido PASSED                      [ 23%]
+tests/test_hito2.py::test_02_registro_duplicado PASSED                   [ 26%]
+tests/test_hito2.py::test_03_registro_invalido PASSED                    [ 28%]
+tests/test_hito2.py::test_04_login_correcto PASSED                       [ 31%]
+tests/test_hito2.py::test_05_login_incorrecto PASSED                     [ 34%]
+tests/test_hito2.py::test_06_tableros_sin_token PASSED                   [ 36%]
+tests/test_hito2.py::test_07_tableros_con_token PASSED                   [ 39%]
+tests/test_hito2.py::test_08_usuario_solo_ve_sus_tableros PASSED         [ 42%]
+tests/test_hito2.py::test_09_admin_ve_todos_los_tableros PASSED          [ 44%]
+tests/test_hito2.py::test_10_eliminar_tarea_ajena_prohibido PASSED       [ 47%]
+tests/test_hito3.py::test_01_crear_principal_y_fila_en_la_base PASSED    [ 50%]
+tests/test_hito3.py::test_02_listar_principales PASSED                   [ 52%]
+tests/test_hito3.py::test_03_crear_hijo_bajo_el_padre PASSED             [ 55%]
+tests/test_hito3.py::test_04_padre_inexistente PASSED                    [ 57%]
+tests/test_hito3.py::test_05_hijo_invalido PASSED                        [ 60%]
+tests/test_hito3.py::test_06_eliminar_hijo PASSED                        [ 63%]
+tests/test_hito3.py::test_07_consultar_eliminado PASSED                  [ 65%]
+tests/test_hito3.py::test_08_persistencia_tras_reinicio PASSED           [ 68%]
+tests/test_hito3.py::test_09_busqueda_normal PASSED                      [ 71%]
+tests/test_hito3.py::test_10_payload_de_sqli PASSED                      [ 73%]
+tests/test_hito3.py::test_11_rollback_operacion_compuesta PASSED         [ 76%]
+tests/test_hito3.py::test_11b_registro_crea_tablero_de_bienvenida PASSED [ 78%]
+tests/test_hito3.py::test_12_cors_permitido_y_rechazado PASSED           [ 81%]
+tests/test_hito4.py::test_01_spa_en_la_raiz PASSED                       [ 84%]
+tests/test_hito4.py::test_02_estaticos_y_salud PASSED                    [ 86%]
+tests/test_hito4.py::test_03_archivos_de_la_spa_en_el_repositorio PASSED [ 89%]
+tests/test_hito4.py::test_04_dockerfile_cumple_las_reglas PASSED         [ 92%]
+tests/test_hito4.py::test_05_variables_de_entorno_documentadas PASSED    [ 94%]
+tests/test_hito4.py::test_06_flujo_e2e_completo PASSED                   [ 97%]
+tests/test_hito4.py::test_07_errores_401_403_422_legibles PASSED         [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\Alumno Biblioteca 03\OneDrive\Documents\Proyecto predeterminado\Proyecto integrador\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 38 passed, 1 warning in 12.96s ========================

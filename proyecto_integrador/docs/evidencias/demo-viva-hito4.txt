@@ -1,0 +1,35 @@
+Demo en vivo Hito 4 - SPA servida por la API (uvicorn src.main:app --port 8000)
+Sesion: 08/12/2026 - navegador real contra http://127.0.0.1:8000, usuario amanda_web
+
+PASS - GET / -> 200 text/html con la pagina unica (vista-login y vista-app presentes)
+PASS - GET /static/app.js -> 200 (JavaScript vanilla con fetch)
+PASS - GET /static/styles.css -> 200 text/css
+PASS - GET /health -> {'status': 'ok'} (chip "API ok" visible en la barra)
+PASS - GET /docs -> 200 (Swagger UI)
+PASS - Consola del navegador -> sin errores JS; los 4 avisos "Failed to load resource"
+        corresponden a los 422/403/401/409 provocados a proposito en la demo
+PASS - Registro desde la SPA -> POST /api/registro 201 (usuario amanda_web, rol user)
+PASS - Login desde la SPA -> POST /api/token 200 y token guardado en sessionStorage
+PASS - Tras login -> la app se muestra y el login queda oculto
+PASS - Crear tablero -> POST /api/tableros 201 "Proyecto web" y queda seleccionado
+PASS - Crear tarea -> POST /api/tableros/{id}/tareas 201 (en_progreso, alta, 2026-12-20)
+PASS - Lista de tareas -> muestra la tarea creada sin recargar la pagina
+PASS - Eliminar tarea -> confirm() aceptado, DELETE 204 y lista sin la tarea
+PASS - Registro duplicado -> 409 visible: "409 · El usuario ya existe"
+PASS - Titulo vacio -> 422 visible: "titulo: String should have at least 1 character"
+PASS - Recurso ajeno -> DELETE /api/tareas/1 403 visible: "403 · No tienes permiso..."
+PASS - Simular 401 -> GET /api/tableros sin Authorization, token borrado y regreso al login
+PASS - Re-login con la misma cuenta -> sesion restaurada y tableros recargados
+PASS - Busqueda -> GET /api/tableros/buscar?texto=web 200 y solo "Proyecto web" en la lista
+PASS - Boton Limpiar -> limpia la caja y vuelve a listar los 2 tableros del usuario
+FAIL - docker build / docker run -> sin daemon de Docker en esta maquina (ni WSL/podman)
+        Resolucion: las reglas del Dockerfile quedan verificadas por
+        tests/test_hito4.py::test_04_dockerfile_cumple_las_reglas y el build
+        se ejecuta en Codespaces o en la maquina del docente.
+
+RESULTADO: 20/21 verificaciones correctas
+FALLARON: docker build (entorno sin Docker)
+
+Suite automatizada: pytest -v -> 38 passed (tests/test_hito4.py agrega 7 pruebas,
+incluido el flujo E2E completo registro -> login -> tablero -> tarea -> eliminar
+-> 401 -> 403). Evidencia: docs/evidencias/pytest-hito4.txt

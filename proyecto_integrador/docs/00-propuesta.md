@@ -8,7 +8,7 @@
 
 **Dominio elegido:** Tablero → Tarea
 
-**Repositorio:** <https://github.com/Amanda1Serrato/tecnm-desarrollo-web>
+**Repositorio:** <https://github.com/EuniceUT/tecnm-desarrollo-web>
 **Fecha de preparación:** 03/12/2026
 
 ## 1. Problema y usuario

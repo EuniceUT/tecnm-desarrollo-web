@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pantera · Tableros y Tareas</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">🐾</span>
+      <div>
+        <h1>Pantera · Tableros y Tareas</h1>
+        <p class="bajada">Organiza tus pendientes: un tablero por curso, trabajo o vida.</p>
+      </div>
+    </div>
+    <div class="sesion">
+      <span id="salud" class="punto" title="Estado de la API">comprobando…</span>
+      <span id="usuario-actual" class="usuario" hidden></span>
+      <button id="btn-salir" type="button" class="boton secundario" hidden>Cerrar sesión</button>
+    </div>
+  </header>
+
+  <!-- Mensajes visibles de errores 401 / 403 / 422 y de éxito -->
+  <div id="aviso" class="aviso" role="alert" hidden></div>
+
+  <!-- ============================ LOGIN / REGISTRO ============================ -->
+  <section id="vista-login" class="tarjeta login">
+    <div class="pestanas" role="tablist">
+      <button id="tab-entrar" type="button" class="pestana activa" role="tab">Iniciar sesión</button>
+      <button id="tab-registrar" type="button" class="pestana" role="tab">Crear cuenta</button>
+    </div>
+
+    <form id="form-login" novalidate>
+      <label for="login-usuario">Usuario</label>
+      <input id="login-usuario" name="usuario" type="text" autocomplete="username" maxlength="30" />
+
+      <label for="login-password">Contraseña</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="72" />
+
+      <button id="btn-login" class="boton" type="submit">Entrar</button>
+      <p class="ayuda">
+        Sin cuenta todavía: cambia a <strong>Crear cuenta</strong>. El usuario <code>admin</code>
+        solo se crea con el seed de desarrollo.
+      </p>
+    </form>
+  </section>
+
+  <!-- ================================ APLICACIÓN ============================== -->
+  <main id="vista-app" class="rejilla" hidden>
+    <!-- Tableros (registros principales) -->
+    <section class="tarjeta">
+      <h2>Tableros</h2>
+
+      <form id="form-busqueda" class="fila">
+        <input id="busqueda" type="search" placeholder="Buscar tablero por nombre…" maxlength="80" />
+        <button class="boton secundario" type="submit">Buscar</button>
+        <button id="btn-limpiar" class="boton fantasma" type="button" hidden>Limpiar</button>
+      </form>
+
+      <ul id="lista-tableros" class="lista"></ul>
+      <p id="vacio-tableros" class="vacio" hidden>Aún no tienes tableros. Crea el primero 👇</p>
+
+      <details class="crear">
+        <summary>Crear tablero</summary>
+        <form id="form-tablero" novalidate>
+          <label for="tablero-nombre">Nombre *</label>
+          <input id="tablero-nombre" name="nombre" type="text" maxlength="80" />
+
+          <label for="tablero-descripcion">Descripción</label>
+          <textarea id="tablero-descripcion" name="descripcion" maxlength="500" rows="2"></textarea>
+
+          <button class="boton" type="submit">Crear tablero</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Tareas (registros hijos) -->
+    <section class="tarjeta">
+      <h2>Tareas <span id="tablero-activo" class="miga"></span></h2>
+      <p id="sin-tablero" class="vacio">Selecciona un tablero de la izquierda para ver sus tareas.</p>
+
+      <ul id="lista-tareas" class="lista tareas" hidden></ul>
+
+      <details class="crear" id="panel-tarea" hidden>
+        <summary>Crear tarea</summary>
+        <form id="form-tarea" novalidate>
+          <label for="tarea-titulo">Título *</label>
+          <input id="tarea-titulo" name="titulo" type="text" maxlength="120" />
+
+          <div class="doble">
+            <div>
+              <label for="tarea-estado">Estado</label>
+              <select id="tarea-estado" name="estado">
+                <option value="pendiente">pendiente</option>
+                <option value="en_progreso">en_progreso</option>
+                <option value="hecha">hecha</option>
+              </select>
+            </div>
+            <div>
+              <label for="tarea-prioridad">Prioridad</label>
+              <select id="tarea-prioridad" name="prioridad">
+                <option value="baja">baja</option>
+                <option value="media" selected>media</option>
+                <option value="alta">alta</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="tarea-fecha">Fecha límite</label>
+          <input id="tarea-fecha" name="fecha_limite" type="date" />
+
+          <button class="boton" type="submit">Crear tarea</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Comprobaciones de seguridad (errores 401 y 403 visibles) -->
+    <section class="tarjeta seguridad">
+      <h2>Comprobaciones de seguridad</h2>
+      <p class="ayuda">
+        Dispara los errores controlados a propósito para ver cómo los maneja la interfaz.
+      </p>
+      <div class="fila">
+        <button id="btn-demo-401" class="boton secundario" type="button">Simular 401 (sin token)</button>
+        <input id="demo-tarea-id" type="number" min="1" value="1" title="Id de tarea ajena" />
+        <button id="btn-demo-403" class="boton secundario" type="button">Simular 403 (recurso ajeno)</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    Proyecto Integrador · DAB-2201 · Tecnológico Nacional de México, Campus Cancún
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

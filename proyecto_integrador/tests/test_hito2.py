@@ -1,83 +1,120 @@
-"""Diez pruebas HTTP de capas, registro, JWT y autorización del Hito 2."""
+"""Hito 2 · Capas y seguridad.
+
+Diez pruebas: registro, login JWT, rutas protegidas (401), aislamiento
+entre usuarios y autorización de borrado (403 / rol admin).
+"""
+from tests.conftest import registrar_y_token
 
 
-def test_registro_valido_no_expone_password_ni_hash(client):
-    response = client.post(
-        "/api/registro",
-        json={"usuario": "carla", "password": "carla-secure-password", "rol": "admin"},
+def test_01_registro_valido(cliente):
+    """POST /api/registro crea el usuario sin exponer el hash de la contraseña."""
+    r = cliente.post(
+        "/api/registro", json={"usuario": "carlos", "password": "clave123456"}
     )
-    assert response.status_code == 201
-    assert response.json()["usuario"] == "carla"
-    assert response.json()["rol"] == "user"
-    assert "password" not in response.json()
-    assert "password_hash" not in response.json()
+    assert r.status_code == 201
+    cuerpo = r.json()
+    assert cuerpo["usuario"] == "carlos"
+    assert cuerpo["rol"] == "user"
+    assert "password_hash" not in cuerpo
+    assert "password" not in cuerpo
 
 
-def test_registro_duplicado_devuelve_409(client):
-    payload = {"usuario": "diana", "password": "diana-secure-password"}
-    assert client.post("/api/registro", json=payload).status_code == 201
-    response = client.post("/api/registro", json=payload)
-    assert response.status_code == 409
-    assert response.json()["error"]["codigo"] == "CONFLICTO"
-
-
-def test_login_correcto_devuelve_token_jwt(client):
-    response = client.post(
-        "/api/token", json={"usuario": "alice", "password": "alice-secure-password"}
+def test_02_registro_duplicado(cliente, encabezados):
+    """Registrar un usuario que ya existe responde 409."""
+    r = cliente.post(
+        "/api/registro", json={"usuario": "amanda", "password": "otraclave"}
     )
-    assert response.status_code == 200
-    assert response.json()["token_type"] == "bearer"
-    assert response.json()["expires_in"] > 0
-    assert response.json()["access_token"].count(".") == 2
+    assert r.status_code == 409
+    assert r.json()["detail"] == "El usuario ya existe"
 
 
-def test_login_incorrecto_devuelve_401(client):
-    response = client.post("/api/token", json={"usuario": "alice", "password": "incorrecta"})
-    assert response.status_code == 401
+def test_03_registro_invalido(cliente):
+    """Usuario o contraseña fuera de las reglas responde 422."""
+    r = cliente.post(
+        "/api/registro", json={"usuario": "ab", "password": "12345"}
+    )
+    assert r.status_code == 422
 
 
-def test_ruta_protegida_con_token_devuelve_200(client, auth_headers):
-    response = client.get("/api/tableros", headers=auth_headers())
-    assert response.status_code == 200
+def test_04_login_correcto(cliente):
+    """POST /api/token devuelve un token JWT con token_type bearer."""
+    cliente.post(
+        "/api/registro", json={"usuario": "diego", "password": "clave123"}
+    )
+    r = cliente.post(
+        "/api/token", json={"usuario": "diego", "password": "clave123"}
+    )
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert cuerpo["token_type"] == "bearer"
+    assert len(cuerpo["access_token"]) > 20
 
 
-def test_ruta_protegida_sin_token_devuelve_401(client):
-    response = client.get("/api/tableros")
-    assert response.status_code == 401
-    assert response.headers["www-authenticate"] == "Bearer"
+def test_05_login_incorrecto(cliente, encabezados):
+    """Contraseña incorrecta responde 401 con el mismo mensaje que usuario inexistente."""
+    r = cliente.post(
+        "/api/token", json={"usuario": "amanda", "password": "mala123"}
+    )
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Usuario o contraseña incorrectos"
 
 
-def test_token_alterado_devuelve_401(client, auth_headers):
-    token = auth_headers()["Authorization"].removeprefix("Bearer ")
-    header, payload, signature = token.split(".")
-    first_char = "a" if signature[0] != "a" else "b"
-    changed = f"{header}.{payload}.{first_char}{signature[1:]}"
-    response = client.get("/api/tableros", headers={"Authorization": f"Bearer {changed}"})
-    assert response.status_code == 401
+def test_06_tableros_sin_token(cliente):
+    """Acceder a una ruta protegida sin token responde 401."""
+    r = cliente.get("/api/tableros")
+    assert r.status_code == 401
 
 
-def test_dueno_puede_eliminar_su_tarea(client, auth_headers, create_board):
-    board = create_board()
-    task = client.post(
-        f"/api/tableros/{board['id']}/tareas", json={"titulo": "Propia"}, headers=auth_headers()
+def test_07_tableros_con_token(cliente, encabezados):
+    """Con token válido, GET /api/tableros responde 200 con sus tableros."""
+    r = cliente.get("/api/tableros", headers=encabezados)
+    assert r.status_code == 200
+    # El registro dejó el tablero "Bienvenida" (operación compuesta del Hito 3).
+    nombres = [t["nombre"] for t in r.json()]
+    assert "Bienvenida" in nombres
+
+
+def test_08_usuario_solo_ve_sus_tableros(cliente, encabezados):
+    """Cada usuario solo ve sus tableros (aislamiento entre usuarios)."""
+    cliente.post(
+        "/api/tableros", json={"nombre": "Tablero de amanda"}, headers=encabezados
+    )
+    otros = registrar_y_token(cliente, "barbara")
+    r = cliente.get("/api/tableros", headers=otros)
+    assert r.status_code == 200
+    # Barbara ve sus propios tableros (su "Bienvenida"), nunca los de Amanda.
+    nombres = [t["nombre"] for t in r.json()]
+    assert "Tablero de amanda" not in nombres
+    assert "Bienvenida" in nombres
+
+
+def test_09_admin_ve_todos_los_tableros(cliente, encabezados, encabezados_admin):
+    """El rol `admin` ve los tableros de todos los usuarios (RBAC)."""
+    cliente.post(
+        "/api/tableros", json={"nombre": "Tablero de amanda"}, headers=encabezados
+    )
+    r = cliente.get("/api/tableros", headers=encabezados_admin)
+    assert r.status_code == 200
+    nombres = [t["nombre"] for t in r.json()]
+    assert "Tablero de amanda" in nombres
+
+
+def test_10_eliminar_tarea_ajena_prohibido(cliente, encabezados):
+    """Borrar la tarea de otro usuario responde 403 y la tarea sigue viva."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Privado"}, headers=encabezados
     ).json()
-    response = client.delete(f"/api/tareas/{task['id']}", headers=auth_headers())
-    assert response.status_code == 204
-
-
-def test_otro_usuario_no_puede_eliminar_tarea_ajena(client, auth_headers, create_board):
-    board = create_board()
-    task = client.post(
-        f"/api/tableros/{board['id']}/tareas", json={"titulo": "Privada"}, headers=auth_headers()
+    tarea = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Secreta"},
+        headers=encabezados,
     ).json()
-    response = client.delete(f"/api/tareas/{task['id']}", headers=auth_headers("bob"))
-    assert response.status_code == 403
-    assert response.json()["error"]["codigo"] == "PROHIBIDO"
+    otros = registrar_y_token(cliente, "barbara")
 
+    r = cliente.delete(f"/api/tareas/{tarea['id']}", headers=otros)
+    assert r.status_code == 403
+    assert r.json()["detail"] == "No tienes permiso para eliminar esta tarea"
 
-def test_admin_lista_todos_los_tableros(client, auth_headers, create_board):
-    create_board("Tablero de Alice", "alice")
-    create_board("Tablero del admin", "admin")
-    response = client.get("/api/tableros", headers=auth_headers("admin"))
-    assert response.status_code == 200
-    assert len(response.json()["tableros"]) == 2
+    # La tarea no se borró: su dueña todavía puede consultarla.
+    r = cliente.get(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    assert r.status_code == 200

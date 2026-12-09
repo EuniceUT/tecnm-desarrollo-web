@@ -1,93 +1,98 @@
-from collections.abc import Generator
-from pathlib import Path
+"""Compartidos de las pruebas.
 
+Cada prueba usa su propia base SQLite en memoria (sobrescribe `get_db`),
+así que los tests no tocan `proyecto.db` y quedan aislados entre sí.
+
+Nota: `Base.metadata.create_all` se usa SOLO aquí para preparar el esquema
+en memoria rápido; el esquema de producción lo crea la migración de Alembic
+(`alembic upgrade head`), que está probada en `tests/test_hito3.py`.
+"""
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
-from src.core.database import get_session
-from src.core.security import create_access_token, hash_password
+from src.core.security import hash_password
+from src.db.session import Base, get_db
 from src.main import app
-from src.models import Tablero, Tarea, Usuario
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from src.models.orm import UsuarioORM
 
 
-@pytest.fixture(scope="session")
-def test_engine(tmp_path_factory):
-    database_path = tmp_path_factory.mktemp("integration-db") / "tests.sqlite"
-    database_url = f"sqlite:///{database_path.as_posix()}"
-    config = Config(str(PROJECT_ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(PROJECT_ROOT / "migrations"))
-    config.set_main_option("sqlalchemy.url", database_url)
-    command.upgrade(config, "head")
-    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+@pytest.fixture()
+def base_datos():
+    """Motor SQLite en memoria con el esquema creado para una prueba."""
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
     yield engine
     engine.dispose()
 
 
-@pytest.fixture
-def db_session(test_engine) -> Generator[Session, None, None]:
-    factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
-    session = factory()
-    session.execute(delete(Tarea))
-    session.execute(delete(Tablero))
-    session.execute(delete(Usuario))
-    alice = Usuario(
-        usuario="alice", password_hash=hash_password("alice-secure-password"), rol="user"
-    )
-    bob = Usuario(usuario="bob", password_hash="unused-test-hash", rol="user")
-    admin = Usuario(usuario="admin", password_hash="unused-test-hash", rol="admin")
-    session.add_all([alice, bob, admin])
-    session.commit()
-    try:
-        yield session
-    finally:
-        session.rollback()
-        session.close()
+@pytest.fixture()
+def cliente(base_datos):
+    """Cliente HTTP con sesión propia por petición sobre la BD de la prueba.
 
+    `raise_server_exceptions=False` permite ver las respuestas 500 reales
+    (el manejo global de errores del Hito 3).
+    """
+    sesion = sessionmaker(bind=base_datos, autoflush=False, expire_on_commit=False)
 
-@pytest.fixture
-def client(db_session, test_engine):
-    factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
-
-    def override_get_session():
-        session = factory()
+    def _db():
+        db = sesion()
         try:
-            yield session
-            session.commit()
-        except Exception:
-            session.rollback()
-            raise
+            yield db
         finally:
-            session.close()
+            db.close()
 
-    app.dependency_overrides[get_session] = override_get_session
-    with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client
+    app.dependency_overrides[get_db] = _db
+    with TestClient(app, raise_server_exceptions=False) as cliente_actual:
+        yield cliente_actual
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def auth_headers(db_session):
-    def headers_for(username: str = "alice") -> dict[str, str]:
-        user = db_session.query(Usuario).filter_by(usuario=username).one()
-        token = create_access_token(user_id=user.id, role=user.rol)
-        return {"Authorization": f"Bearer {token}"}
+@pytest.fixture()
+def encabezados(cliente) -> dict:
+    """Usuario `amanda` registrado y logueado; devuelve sus encabezados con JWT."""
+    r = cliente.post(
+        "/api/registro", json={"usuario": "amanda", "password": "secreta123"}
+    )
+    assert r.status_code == 201, r.text
+    r = cliente.post(
+        "/api/token", json={"usuario": "amanda", "password": "secreta123"}
+    )
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
-    return headers_for
 
-
-@pytest.fixture
-def create_board(client, auth_headers):
-    def make_board(name: str = "Proyecto web", username: str = "alice") -> dict:
-        response = client.post(
-            "/api/tableros", json={"nombre": name}, headers=auth_headers(username)
+@pytest.fixture()
+def encabezados_admin(cliente, base_datos) -> dict:
+    """Usuario administrador `root` insertado directo en la BD; devuelve sus headers JWT."""
+    sesion = sessionmaker(bind=base_datos, autoflush=False, expire_on_commit=False)
+    db = sesion()
+    try:
+        db.add(
+            UsuarioORM(
+                usuario="root", password_hash=hash_password("admin123"), rol="admin"
+            )
         )
-        assert response.status_code == 201, response.text
-        return response.json()
+        db.commit()
+    finally:
+        db.close()
+    r = cliente.post("/api/token", json={"usuario": "root", "password": "admin123"})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
-    return make_board
+
+def registrar_y_token(cliente, usuario: str, password: str = "clave123") -> dict:
+    """Ayudante para las pruebas: registra un usuario y devuelve sus encabezados."""
+    r = cliente.post(
+        "/api/registro", json={"usuario": usuario, "password": password}
+    )
+    assert r.status_code == 201, r.text
+    r = cliente.post("/api/token", json={"usuario": usuario, "password": password})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}

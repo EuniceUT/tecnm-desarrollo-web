@@ -1,35 +1,35 @@
 ﻿# Pantera: Tableros y Tareas
 
-API REST para que estudiantes organicen proyectos y dividan su trabajo en tareas. Cada tablero pertenece a una cuenta; solo su dueÃ±a o un administrador puede consultarlo. El sistema valida las entradas, protege las contraseÃ±as, conserva los cambios en SQLite y permite buscar tableros sin ejecutar como SQL el texto recibido.
+API REST para que estudiantes organicen proyectos y dividan su trabajo en tareas. Cada tablero pertenece a una cuenta; solo su dueña o un administrador puede consultarlo. El sistema valida las entradas, protege las contraseñas, conserva los cambios en SQLite y permite buscar tableros sin ejecutar como SQL el texto recibido.
 
-**Curso:** Desarrollo de Aplicaciones Web (DAB-2201) Â· TecnolÃ³gico Nacional de MÃ©xico, Campus CancÃºn
+**Curso:** Desarrollo de Aplicaciones Web (DAB-2201) · Tecnológico Nacional de México, Campus Cancún
 
 **Equipo:** Amanda Ideth Serrato Carmano, Orlando Tec Ciau y Eunice Esmeralda Uitzil Tuz
 
-**Dominio:** Tablero â†’ Tarea
+**Dominio:** Tablero → Tarea
 
-**Repositorio:** [tecnm-desarrollo-web](https://github.com/Amanda1Serrato/tecnm-desarrollo-web)
+**Repositorio:** [tecnm-desarrollo-web](https://github.com/EuniceUT/tecnm-desarrollo-web)
 **Stack:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy, Alembic, SQLite, pytest y HTML/CSS/JavaScript vanilla.
 
-> El dominio Tablero â†’ Tarea se eligiÃ³ del catÃ¡logo de la guÃ­a porque permite demostrar la relaciÃ³n 1:N, permisos por dueÃ±o, filtros y persistencia sin depender de servicios externos. La guÃ­a permite equipos de tres cuando el docente lo autoriza; confirmen ese punto antes de entregar.
+> El dominio Tablero → Tarea se eligió del catálogo de la guía porque permite demostrar la relación 1:N, permisos por dueño, filtros y persistencia sin depender de servicios externos. La guía permite equipos de tres cuando el docente lo autoriza; confirmen ese punto antes de entregar.
 
 ## Alcance de los hitos
 
-- **Hito 1:** contrato REST, dos entidades, validaciÃ³n y sobre uniforme de errores. Se conserva `RepositorioEnMemoria` como implementaciÃ³n del prototipo inicial.
-- **Hito 2:** capas separadas, dependencia `get_repositorio`, registro, hash bcrypt, JWT, roles `user`/`admin` y autorizaciÃ³n por propietario.
-- **Hito 3:** persistencia SQLite, migraciÃ³n Alembic reversible, bÃºsqueda parametrizada, CORS de lista blanca y creaciÃ³n de tareas transaccional con contador del tablero.
+- **Hito 1:** contrato REST, dos entidades, validación y sobre uniforme de errores. Se conserva `RepositorioEnMemoria` como implementación del prototipo inicial.
+- **Hito 2:** capas separadas, dependencia `get_repositorio`, registro, hash bcrypt, JWT, roles `user`/`admin` y autorización por propietario.
+- **Hito 3:** persistencia SQLite, migración Alembic reversible, búsqueda parametrizada, CORS de lista blanca y creación de tareas transaccional con contador del tablero.
 
-El proyecto queda en el estado acumulado del Hito 3. La SPA, el Dockerfile y el flujo E2E corresponden al Hito 4.
+El proyecto queda en el estado acumulado del Hito 4: incluye la SPA de `frontend/`, el `Dockerfile` reproducible y el flujo E2E completo.
 
 ## Requisitos
 
-- Python 3.12 o posterior (la guÃ­a requiere Python 3.10+).
+- Python 3.12 o posterior (la guía requiere Python 3.10+).
 - Git.
 - Windows PowerShell, macOS o Linux.
 
-No se necesita instalar un servidor de base de datos: SQLite viene con Python. El frontend del Hito 4 todavÃ­a no forma parte de este alcance.
+No se necesita instalar un servidor de base de datos: SQLite viene con Python. El frontend (HTML, CSS y JavaScript vanilla) está en `frontend/` y lo sirve la misma aplicación FastAPI en la raíz `http://127.0.0.1:8000/`.
 
-## PreparaciÃ³n en Windows PowerShell
+## Preparación en Windows PowerShell
 
 Desde esta carpeta (`proyecto_integrador`):
 
@@ -47,11 +47,11 @@ Edita `.env` y reemplaza `SECRET_KEY` por un valor aleatorio privado. Puedes gen
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Pega el resultado en `SECRET_KEY`. `.env` y `proyecto.db` estÃ¡n excluidos de Git.
+Pega el resultado en `SECRET_KEY`. `.env` y `proyecto.db` están excluidos de Git.
 
-## Crear la base de datos y datos de demostraciÃ³n
+## Crear la base de datos y datos de demostración
 
-En `.env`, define una clave solo para el administrador de demostraciÃ³n:
+En `.env`, define una clave solo para el administrador de demostración:
 
 ```dotenv
 SEED_ADMIN_USERNAME=admin
@@ -65,9 +65,9 @@ alembic upgrade head
 python -m scripts.seed
 ```
 
-El seed es idempotente. Crea el usuario `admin` con la contraseÃ±a indicada y cinco tableros ficticios, cada uno con una tarea. No hay credenciales predeterminadas.
+El seed es idempotente. Crea el usuario `admin` con la contraseña indicada y cinco tableros ficticios, cada uno con una tarea. No hay credenciales predeterminadas.
 
-Para revertir el esquema por completo, despuÃ©s de respaldar cualquier informaciÃ³n que quieras conservar:
+Para revertir el esquema por completo, después de respaldar cualquier información que quieras conservar:
 
 ```powershell
 alembic downgrade base
@@ -80,10 +80,10 @@ uvicorn src.main:app --reload --port 8000
 ```
 
 - Swagger/OpenAPI: <http://127.0.0.1:8000/docs>
-- EspecificaciÃ³n JSON: <http://127.0.0.1:8000/openapi.json>
+- Especificación JSON: <http://127.0.0.1:8000/openapi.json>
 - Salud: <http://127.0.0.1:8000/health>
 
-La base predeterminada es `sqlite:///./proyecto.db`, relativa a esta carpeta. Define `DATABASE_URL` en `.env` para usar otra ubicaciÃ³n o PostgreSQL.
+La base predeterminada es `sqlite:///./proyecto.db`, relativa a esta carpeta. Define `DATABASE_URL` en `.env` para usar otra ubicación o PostgreSQL.
 
 ## Pruebas
 
@@ -91,24 +91,24 @@ La base predeterminada es `sqlite:///./proyecto.db`, relativa a esta carpeta. De
 pytest -q
 ```
 
-La suite incluye ocho casos del contrato inicial, diez de autenticaciÃ³n y autorizaciÃ³n, y doce de persistencia y OWASP. Las pruebas crean una base SQLite temporal aplicando la migraciÃ³n Alembic.
+La suite incluye **38 pruebas**: ocho del contrato inicial (Hito 1), diez de autenticación y autorización (Hito 2), trece de persistencia y OWASP (Hito 3) y siete del Hito 4 (SPA, Dockerfile y flujo E2E). Las pruebas crean una base SQLite temporal aplicando la migración Alembic.
 
 ## API
 
-Todas las respuestas de error usan `{"error":{"codigo":"...","mensaje":"..."}}`; los errores 422 tambiÃ©n incluyen `detalles`. Salvo registro, login y salud, se requiere `Authorization: Bearer <token>`.
+Todas las respuestas de error usan `{"error":{"codigo":"...","mensaje":"..."}}`; los errores 422 también incluyen `detalles`. Salvo registro, login y salud, se requiere `Authorization: Bearer <token>`.
 
-| MÃ©todo | Ruta | FunciÃ³n | Acceso |
+| Método | Ruta | Función | Acceso |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/registro` | Registrar una cuenta `user` | PÃºblico |
-| `POST` | `/api/token` | Validar credenciales y emitir JWT | PÃºblico |
+| `POST` | `/api/registro` | Registrar una cuenta `user` | Público |
+| `POST` | `/api/token` | Validar credenciales y emitir JWT | Público |
 | `GET` | `/api/tableros` | Listar los propios; admin ve todos | Autenticado |
 | `POST` | `/api/tableros` | Crear un tablero | Autenticado |
 | `GET` | `/api/tableros/buscar?texto=...` | Buscar por nombre | Autenticado |
-| `GET` | `/api/tableros/{id}/tareas` | Listar tareas del tablero | DueÃ±o o admin |
-| `POST` | `/api/tableros/{id}/tareas` | Crear una tarea y actualizar contador | DueÃ±o o admin |
-| `GET` | `/api/tareas/{id}` | Consultar una tarea | DueÃ±o o admin |
-| `DELETE` | `/api/tareas/{id}` | Eliminar una tarea y bajar contador | DueÃ±o o admin |
-| `GET` | `/health` | Estado del servicio | PÃºblico |
+| `GET` | `/api/tableros/{id}/tareas` | Listar tareas del tablero | Dueño o admin |
+| `POST` | `/api/tableros/{id}/tareas` | Crear una tarea y actualizar contador | Dueño o admin |
+| `GET` | `/api/tareas/{id}` | Consultar una tarea | Dueño o admin |
+| `DELETE` | `/api/tareas/{id}` | Eliminar una tarea y bajar contador | Dueño o admin |
+| `GET` | `/health` | Estado del servicio | Público |
 
 ### Ejemplo de uso
 
@@ -120,7 +120,7 @@ $registro = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/regist
   -Body '{"usuario":"amanda","password":"mi-clave-larga-segura"}'
 ```
 
-Inicia sesiÃ³n y crea un tablero:
+Inicia sesión y crea un tablero:
 
 ```powershell
 $login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/token `
@@ -131,44 +131,52 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/tableros `
   -Headers $headers -ContentType 'application/json' -Body '{"nombre":"Proyecto web"}'
 ```
 
-Los usuarios se registran con rol `user`. El rol `admin` solo se asigna mediante la configuraciÃ³n del seed.
+Los usuarios se registran con rol `user`. El rol `admin` solo se asigna mediante la configuración del seed.
 
 ## Estructura
 
 ```text
 src/
-  core/          configuraciÃ³n, JWT, sesiÃ³n y dependencias
+  core/          configuración, JWT, sesión y dependencias
+  db/            sesión de SQLAlchemy
   models/        entidades SQLAlchemy
-  repositories/  repositorio SQL y repositorio inicial en memoria
+  repositories/  repositorios de usuarios, tableros y tareas
   routers/       rutas FastAPI
   schemas/       contratos Pydantic
   services/      reglas de negocio y permisos
+frontend/         SPA con index.html, styles.css y app.js
 migrations/      migraciones Alembic
 scripts/seed.py  administrador y cinco ejemplos ficticios
-tests/           30 pruebas organizadas por hito
-docs/            propuesta, acuerdo, decisiones y checkpoints
+tests/           38 pruebas organizadas por hito
+docs/            propuesta, acuerdo, decisiones, checkpoints y evidencias
+Dockerfile        imagen reproducible de la API y la SPA
 ```
 
 ## Decisiones y estado de entrega
 
-- Dominio elegido: Tablero â†’ Tarea.
-- DiseÃ±o y trade-offs: [`docs/decisiones.md`](docs/decisiones.md).
+- Dominio elegido: Tablero → Tarea.
+- Diseño y trade-offs: [`docs/decisiones.md`](docs/decisiones.md).
 - Propuesta: [`docs/00-propuesta.md`](docs/00-propuesta.md).
 - Equipo: [`docs/equipo.md`](docs/equipo.md).
-- Evidencia de ejecuciÃ³n: [`docs/evidencias/README.md`](docs/evidencias/README.md).
+- Evidencia de ejecución: [`docs/evidencias/README.md`](docs/evidencias/README.md).
+
+## Aportes por integrante
+
+| Integrante | Aporte principal |
+| :--- | :--- |
+| Amanda Ideth Serrato Carmano | API, seguridad y contratos REST (hitos 1 y 2) |
+| Orlando Tec Ciau | Persistencia, migraciones y pruebas (hito 3) |
+| Eunice Esmeralda Uitzil Tuz | SPA del Hito 4, calidad, documentación y pruebas de integración |
+
+El reparto completo por hito y la propuesta de roles están en [`docs/equipo.md`](docs/equipo.md).
 
 ## Hitos
 
 | Hito | Resultado implementado | Tag |
 | :--- | :--- | :--- |
-| 1. Contrato y mock | API, validaciÃ³n, errores y pruebas | `v0.1-hito1` (snapshot Hito 1) |
+| 1. Contrato y mock | API, validación, errores y pruebas | `v0.1-hito1` (snapshot Hito 1) |
 | 2. Capas y seguridad | JWT, bcrypt, roles y permisos | `v0.2-hito2` (snapshot Hito 2) |
-| 3. Persistencia y OWASP | SQLite, Alembic, transacciÃ³n y controles | `v0.3-hito3` (snapshot Hito 3) |
-| 4. Producto | SPA, Docker y flujo E2E | Fuera de este alcance |
+| 3. Persistencia y OWASP | SQLite, Alembic, transacción y controles | `v0.3-hito3` (snapshot Hito 3) |
+| 4. Producto | SPA, Docker y flujo E2E | `v1.0-final` (entrega final) |
 
-
-
-
-Los tres tags apuntan a commits acumulativos distintos en orden. Los commits históricos fueron reconstruidos por Codex para separar los estados; los integrantes deben realizar o validar sus propios commits requeridos y completar firmas/autorización docente antes de la entrega formal.
-
-- Revision docente: rama [milestone-snapshots](https://github.com/Amanda1Serrato/tecnm-desarrollo-web/tree/milestone-snapshots). Tags: [v0.1-hito1](https://github.com/Amanda1Serrato/tecnm-desarrollo-web/tree/v0.1-hito1), [v0.2-hito2](https://github.com/Amanda1Serrato/tecnm-desarrollo-web/tree/v0.2-hito2) y [v0.3-hito3](https://github.com/Amanda1Serrato/tecnm-desarrollo-web/tree/v0.3-hito3); cada uno apunta a un commit distinto y acumulativo.
+Los tags `v0.1-hito1`, `v0.2-hito2` y `v0.3-hito3` identifican snapshots acumulativos. Los commits históricos fueron reconstruidos para separar los estados; cada integrante debe conservar evidencia de su propia participación antes de la entrega formal.

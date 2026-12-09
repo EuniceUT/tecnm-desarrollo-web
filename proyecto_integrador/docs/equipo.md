@@ -1,27 +1,27 @@
-﻿# Acuerdo de equipo (borrador para revisiÃ³n y firma)
+﻿# Acuerdo de equipo (borrador para revisión y firma)
 
 **Proyecto:** Pantera: Tableros y Tareas
 
 **Curso:** Desarrollo de Aplicaciones Web (DAB-2201)
 
-**Dominio:** Tablero â†’ Tarea
+**Dominio:** Tablero → Tarea
 
-**Repositorio:** <https://github.com/Amanda1Serrato/tecnm-desarrollo-web>
-**Fecha de preparaciÃ³n:** 03/12/2026
+**Repositorio:** <https://github.com/EuniceUT/tecnm-desarrollo-web>
+**Fecha de preparación:** 03/12/2026
 
-> La guÃ­a del curso indica que los equipos son de dos; permite tres integrantes si el docente lo autoriza. El equipo confirma esa autorizaciÃ³n antes de firmar y entregar este documento.
+> La guía del curso indica que los equipos son de dos; permite tres integrantes si el docente lo autoriza. El equipo confirma esa autorización antes de firmar y entregar este documento.
 
 ## 1. Integrantes y propuesta de roles
 
 | Integrante | Rol principal propuesto | Rol secundario propuesto |
 | :--- | :--- | :--- |
-| Amanda Ideth Serrato Carmano | API y seguridad | DocumentaciÃ³n y revisiÃ³n |
-| Orlando Tec Ciau | Persistencia y migraciones | Pruebas e integraciÃ³n |
-| Eunice Esmeralda Uitzil Tuz | Interfaz futura y calidad | API y documentaciÃ³n |
+| Amanda Ideth Serrato Carmano | API y seguridad | Documentación y revisión |
+| Orlando Tec Ciau | Persistencia y migraciones | Pruebas e integración |
+| Eunice Esmeralda Uitzil Tuz | Interfaz futura y calidad | API y documentación |
 
-Los roles son una propuesta de reparto; cada integrante debe poder explicar el proyecto completo y acordar la asignaciÃ³n antes de firmar.
+Los roles son una propuesta de reparto; cada integrante debe poder explicar el proyecto completo y acordar la asignación antes de firmar.
 
-## 2. ComunicaciÃ³n
+## 2. Comunicación
 
 - **Canal principal:** por acordar por el equipo.
 - **Frecuencia y tiempos de respuesta:** por acordar.
@@ -35,24 +35,24 @@ Los roles son una propuesta de reparto; cada integrante debe poder explicar el p
 - Tags publicados: `v0.1-hito1`, `v0.2-hito2` y `v0.3-hito3` (identifican snapshots acumulativos separados, reconstruidos por Codex). Tag futuro: `v1.0-final`.
 - No subir `.env`, claves, bases SQLite locales ni datos personales.
 
-## 4. DefiniciÃ³n de terminado
+## 4. Definición de terminado
 
-Un cambio se considera listo cuando estÃ¡ ejecutable, las pruebas correspondientes pasan, README y OpenAPI coinciden con la API y el equipo revisÃ³ el cambio. Cada integrante debe conservar evidencia de su propia participaciÃ³n y commits por hito.
+Un cambio se considera listo cuando está ejecutable, las pruebas correspondientes pasan, README y OpenAPI coinciden con la API y el equipo revisó el cambio. Cada integrante debe conservar evidencia de su propia participación y commits por hito.
 
 ## 5. Reparto por hito
 
-| Hito | Responsable principal propuesto | RevisiÃ³n/apoyo |
+| Hito | Responsable principal propuesto | Revisión/apoyo |
 | :--- | :--- | :--- |
 | 1. Contrato y mock | Amanda | Orlando y Eunice |
-| 2. AutenticaciÃ³n y capas | Amanda y Eunice | Orlando |
+| 2. Autenticación y capas | Amanda y Eunice | Orlando |
 | 3. Persistencia y OWASP | Orlando | Amanda y Eunice |
 | 4. SPA y demo | Eunice | Equipo completo |
 
-## 6. AceptaciÃ³n
+## 6. Aceptación
 
-- [ ] El docente autorizÃ³ la participaciÃ³n de tres integrantes.
-- [ ] Los integrantes revisaron el reparto y los acuerdos de comunicaciÃ³n.
-- [ ] Los integrantes leyeron la guÃ­a y aceptan el alcance y la polÃ­tica de autorÃ­a.
+- [ ] El docente autorizó la participación de tres integrantes.
+- [ ] Los integrantes revisaron el reparto y los acuerdos de comunicación.
+- [ ] Los integrantes leyeron la guía y aceptan el alcance y la política de autoría.
 - [ ] Los integrantes acuerdan mantener evidencia individual de sus aportes.
 
 **Firmas:**

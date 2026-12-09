@@ -1,146 +1,290 @@
-"""Doce pruebas de persistencia, transacciones y controles OWASP del Hito 3."""
+"""Hito 3 · Persistencia y OWASP.
 
-import pytest
-from sqlalchemy import func, select, create_engine
+Las doce pruebas de la guía (`docs/hito-3.md`): CRUD en base de datos,
+persistencia tras reinicio, búsqueda con SQL Injection, rollback de la
+operación compuesta y CORS con lista blanca.
+"""
+from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
-from src.models import Tablero, Tarea
-from src.repositories.sqlalchemy_repository import SQLAlchemyRepository
-from src.schemas.tasks import TareaCreate
-from src.services.project import ProjectService
+from src.db.session import Base, get_db
+from src.main import app
+from src.models.orm import TableroORM
+from src.repositories.tablero_repo import TableroRepositorio
+from tests.conftest import registrar_y_token
 
 
-def test_tablero_se_conserva_al_abrir_una_conexion_nueva(
-    client, auth_headers, create_board, test_engine
-):
-    board = create_board("Persistente")
-    test_engine.dispose()
-    restarted_engine = create_engine(test_engine.url)
+# ------------------------------------------------- 1 a 7: CRUD persistente
+def test_01_crear_principal_y_fila_en_la_base(cliente, encabezados, base_datos):
+    """1 · POST /api/tableros -> 201 y la fila existe en la base."""
+    r = cliente.post(
+        "/api/tableros",
+        json={"nombre": "Proyecto integrador", "descripcion": "DAB-2201"},
+        headers=encabezados,
+    )
+    assert r.status_code == 201
+    sesion = sessionmaker(bind=base_datos)
+    db = sesion()
     try:
-        with sessionmaker(bind=restarted_engine)() as restarted_session:
-            persisted = restarted_session.get(Tablero, board["id"])
-            assert persisted is not None
-            assert persisted.nombre == "Persistente"
+        fila = db.execute(
+            select(TableroORM).where(TableroORM.nombre == "Proyecto integrador")
+        ).scalar_one_or_none()
+        assert fila is not None, "la fila no quedó en la base"
+        assert fila.usuario_id == 1
     finally:
-        restarted_engine.dispose()
+        db.close()
 
 
-def test_listar_tableros_lee_la_persistencia(client, auth_headers, create_board):
-    create_board("Base de datos")
-    response = client.get("/api/tableros", headers=auth_headers())
-    assert [item["nombre"] for item in response.json()["tableros"]] == ["Base de datos"]
+def test_02_listar_principales(cliente, encabezados):
+    """2 · GET /api/tableros -> 200 con lo que hay en la base."""
+    cliente.post("/api/tableros", json={"nombre": "Personal"}, headers=encabezados)
+    r = cliente.get("/api/tableros", headers=encabezados)
+    assert r.status_code == 200
+    nombres = [t["nombre"] for t in r.json()]
+    assert "Personal" in nombres
+    assert "Bienvenida" in nombres  # creada por el registro
 
 
-def test_crear_tarea_actualiza_contador_en_la_misma_transaccion(
-    client, auth_headers, create_board
-):
-    board = create_board()
-    response = client.post(
-        f"/api/tableros/{board['id']}/tareas",
-        json={"titulo": "Tarea transaccional"},
-        headers=auth_headers(),
-    )
-    assert response.status_code == 201
-    updated_board = client.get("/api/tableros", headers=auth_headers()).json()["tableros"][0]
-    assert updated_board["total_tareas"] == 1
-
-
-def test_padre_inexistente_devuelve_404(client, auth_headers):
-    response = client.get("/api/tableros/40404/tareas", headers=auth_headers())
-    assert response.status_code == 404
-
-
-def test_tarea_invalida_devuelve_422(client, auth_headers, create_board):
-    board = create_board()
-    response = client.post(
-        f"/api/tableros/{board['id']}/tareas",
-        json={"titulo": "", "estado": "bloqueada"},
-        headers=auth_headers(),
-    )
-    assert response.status_code == 422
-    assert response.json()["error"]["codigo"] == "VALIDACION"
-
-
-def test_eliminar_tarea_persistente_la_quita_y_actualiza_contador(
-    client, auth_headers, create_board
-):
-    board = create_board()
-    task = client.post(
-        f"/api/tableros/{board['id']}/tareas", json={"titulo": "Eliminar"}, headers=auth_headers()
+def test_03_crear_hijo_bajo_el_padre(cliente, encabezados):
+    """3 · POST /api/tableros/{id}/tareas -> 201 con la relación guardada."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
     ).json()
-    assert client.delete(f"/api/tareas/{task['id']}", headers=auth_headers()).status_code == 204
-    assert client.get(f"/api/tareas/{task['id']}", headers=auth_headers()).status_code == 404
-    assert client.get("/api/tableros", headers=auth_headers()).json()["tableros"][0][
-        "total_tareas"
-    ] == 0
+    r = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Comprar material", "prioridad": "alta"},
+        headers=encabezados,
+    )
+    assert r.status_code == 201
+    assert r.json()["tablero_id"] == tablero["id"]
+    assert r.json()["estado"] == "pendiente"
 
 
-def test_datos_siguen_disponibles_en_una_solicitud_nueva(client, auth_headers, create_board):
-    board = create_board("Sobrevive al reinicio de sesión")
-    response = client.get(f"/api/tableros/{board['id']}/tareas", headers=auth_headers())
-    assert response.status_code == 200
-    assert response.json() == {"tareas": []}
+def test_04_padre_inexistente(cliente, encabezados):
+    """4 · Crear hijo bajo un padre inexistente -> 404."""
+    r = cliente.post(
+        "/api/tableros/999/tareas",
+        json={"titulo": "Huérfana"},
+        headers=encabezados,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Tablero no encontrado"
 
 
-def test_busqueda_normal_devuelve_coincidencias(client, auth_headers, create_board):
-    create_board("Plan académico")
-    create_board("Entrega final")
-    response = client.get("/api/tableros/buscar?texto=acad", headers=auth_headers())
-    assert response.status_code == 200
-    assert [item["nombre"] for item in response.json()["tableros"]] == ["Plan académico"]
+def test_05_hijo_invalido(cliente, encabezados):
+    """5 · Hijo con datos inválidos -> 422 (validación de Pydantic)."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
+    ).json()
+    r = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "   ", "estado": "inventado"},
+        headers=encabezados,
+    )
+    assert r.status_code == 422
 
 
-def test_payload_sqli_no_se_interpreta_como_sql(client, auth_headers, create_board):
-    create_board("Privado")
-    payload = "%27%20OR%20%271%27=%271"
-    response = client.get(f"/api/tableros/buscar?texto={payload}", headers=auth_headers())
-    assert response.status_code == 200
-    assert response.json()["tableros"] == []
+def test_06_eliminar_hijo(cliente, encabezados):
+    """6 · DELETE /api/tareas/{id} -> 204 sin contenido."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
+    ).json()
+    tarea = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Borrar"},
+        headers=encabezados,
+    ).json()
+    r = cliente.delete(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    assert r.status_code == 204
+    assert r.content == b""
 
 
-def test_falla_de_segunda_escritura_revierte_tarea_y_contador(db_session, create_board):
-    board_json = create_board()
-    actor = db_session.execute(select(Tablero)).scalar_one().propietario
-    repository = SQLAlchemyRepository(db_session)
-    service = ProjectService(repository)
+def test_07_consultar_eliminado(cliente, encabezados):
+    """7 · Consultar un hijo eliminado -> 404."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
+    ).json()
+    tarea = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Efímera"},
+        headers=encabezados,
+    ).json()
+    cliente.delete(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    r = cliente.get(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    assert r.status_code == 404
 
-    def fail_increment(_board):
-        raise RuntimeError("fallo simulado al actualizar el contador")
 
-    repository.incrementar_contador_tareas = fail_increment
-    with pytest.raises(RuntimeError, match="fallo simulado"):
-        service.create_task(
-            tablero_id=board_json["id"],
-            data=TareaCreate(titulo="Debe revertirse"),
-            actor=actor,
+# ------------------------------------------------------ 8: persistencia
+def test_08_persistencia_tras_reinicio(cliente, tmp_path):
+    """8 · Los datos sobreviven a un reinicio de la aplicación.
+
+    Usa una base en un archivo temporal (como `proyecto.db`): crea datos,
+    apaga el "servidor" (dispose del motor) y lo vuelve a encender con una
+    base nueva sobre el mismo archivo. Los datos siguen ahí.
+    """
+    from sqlalchemy import create_engine
+
+    ruta = tmp_path / "reinicio.db"
+
+    def abrir_base():
+        motor = create_engine(
+            f"sqlite:///{ruta}", connect_args={"check_same_thread": False}
         )
-    db_session.rollback()
-    count = db_session.scalar(select(func.count(Tarea.id)))
-    persisted_board = db_session.get(Tablero, board_json["id"])
-    assert count == 0
-    assert persisted_board.total_tareas == 0
+        Base.metadata.create_all(motor)  # en un archivo nuevo crea; en uno existente no toca datos
+        sesion = sessionmaker(bind=motor, autoflush=False, expire_on_commit=False)
+
+        def _db():
+            db = sesion()
+            try:
+                yield db
+            finally:
+                db.close()
+
+        return motor, _db
+
+    # Primer "encendido".
+    motor, proveedor = abrir_base()
+    app.dependency_overrides[get_db] = proveedor
+
+    encabezados = registrar_y_token(cliente, "persistente")
+    r = cliente.post(
+        "/api/tableros", json={"nombre": "Sobrevive"}, headers=encabezados
+    )
+    assert r.status_code == 201
+
+    # "Apagado": se cierra todo. "Encendido": motor nuevo, mismo archivo.
+    motor.dispose()
+    motor, proveedor = abrir_base()
+    app.dependency_overrides[get_db] = proveedor
+
+    # La fila sigue en el archivo de la base de datos.
+    db = sessionmaker(bind=motor)()
+    try:
+        fila = db.execute(
+            select(TableroORM).where(TableroORM.nombre == "Sobrevive")
+        ).scalar_one_or_none()
+        assert fila is not None, "el dato se perdió al reiniciar"
+        assert fila.usuario_id is not None
+    finally:
+        db.close()
+
+    # Y la API (con el token sigue vigente) también lo lee.
+    r = cliente.get("/api/tableros", headers=encabezados)
+    assert r.status_code == 200
+    assert any(t["nombre"] == "Sobrevive" for t in r.json())
+    motor.dispose()
 
 
-def test_cors_permite_origen_configurado(client):
-    response = client.options(
+# ------------------------------------------- 9 y 10: búsqueda y SQLi
+def test_09_busqueda_normal(cliente, encabezados):
+    """9 · GET /api/tableros/buscar?texto=integrador -> 200 con resultados."""
+    cliente.post(
+        "/api/tableros", json={"nombre": "Proyecto integrador"}, headers=encabezados
+    )
+    cliente.post("/api/tableros", json={"nombre": "Vida personal"}, headers=encabezados)
+    r = cliente.get(
+        "/api/tableros/buscar", params={"texto": "integrador"}, headers=encabezados
+    )
+    assert r.status_code == 200
+    assert len(r.json()) == 1
+    assert r.json()[0]["nombre"] == "Proyecto integrador"
+
+
+def test_10_payload_de_sqli(cliente, encabezados):
+    """10 · `' OR '1'='1` no devuelve toda la tabla (consulta parametrizada)."""
+    cliente.post("/api/tableros", json={"nombre": "Uno"}, headers=encabezados)
+    cliente.post("/api/tableros", json={"nombre": "Dos"}, headers=encabezados)
+    r = cliente.get(
+        "/api/tableros/buscar",
+        params={"texto": "' OR '1'='1"},
+        headers=encabezados,
+    )
+    assert r.status_code == 200
+    # El payload es solo texto para LIKE: no coincide con ningún nombre.
+    assert r.json() == [], "el payload de SQLi devolvió datos"
+
+
+# ------------------------------------- 11: rollback de la operación compuesta
+def test_11_rollback_operacion_compuesta(cliente, monkeypatch):
+    """11 · Si la 2ª parte del registro falla, la 1ª no queda aplicada.
+
+    El registro crea usuario + tablero "Bienvenida" en una transacción.
+    Se fuerza un error en la creación del tablero y se comprueba que el
+    usuario tampoco existe (todo-o-nada) y que la respuesta 500 no trae
+    trazas internas.
+    """
+    def _fallar(self, *args, **kwargs):
+        raise RuntimeError("fallo simulado de la base de datos")
+
+    monkeypatch.setattr(TableroRepositorio, "crear", _fallar)
+
+    r = cliente.post(
+        "/api/registro", json={"usuario": "victima", "password": "clave123"}
+    )
+    assert r.status_code == 500
+    cuerpo = r.json()
+    assert cuerpo["detail"] == "Error interno del servidor"
+    # Sin trazas ni datos sensibles en la respuesta.
+    assert "Traceback" not in str(cuerpo)
+    assert "RuntimeError" not in str(cuerpo)
+
+    # La operación fue atómica: el usuario no quedó a medias en la base.
+    assert cliente.post(
+        "/api/token", json={"usuario": "victima", "password": "clave123"}
+    ).status_code == 401
+
+    monkeypatch.undo()
+    # Y al volver a intentarlo, el registro completo funciona.
+    r = cliente.post(
+        "/api/registro", json={"usuario": "victima", "password": "clave123"}
+    )
+    assert r.status_code == 201
+
+
+def test_11b_registro_crea_tablero_de_bienvenida(cliente):
+    """Complemento: el registro crea el tablero "Bienvenida" en la misma transacción."""
+    r = cliente.post(
+        "/api/registro", json={"usuario": "nuevo", "password": "clave123"}
+    )
+    assert r.status_code == 201
+    # Login para obtener el token del usuario recién creado.
+    r = cliente.post(
+        "/api/token", json={"usuario": "nuevo", "password": "clave123"}
+    )
+    assert r.status_code == 200
+    headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    r = cliente.get("/api/tableros", headers=headers)
+    assert r.status_code == 200
+    nombres = [t["nombre"] for t in r.json()]
+    assert "Bienvenida" in nombres
+
+
+# ------------------------------------------------------ 12: CORS
+def test_12_cors_permitido_y_rechazado(cliente):
+    """12 · El preflight solo lleva cabecera CORS en el origen de la lista blanca."""
+    origen_ok = "http://localhost:5173"  # debe estar en CORS_ORIGINS
+    origen_malo = "https://sitio-malo.ejemplo.com"
+
+    r_ok = cliente.options(
         "/api/tableros",
         headers={
-            "Origin": "http://localhost:5173",
-            "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "authorization,content-type",
+            "Origin": origen_ok,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Authorization",
         },
     )
-    assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert r_ok.status_code in (200, 204)
+    assert r_ok.headers.get("access-control-allow-origin") == origen_ok, (
+        "el origen permitido no recibió la cabecera CORS"
+    )
 
-
-def test_cors_no_autoriza_origen_no_configurado(client):
-    response = client.options(
+    r_malo = cliente.options(
         "/api/tableros",
         headers={
-            "Origin": "https://origen-no-autorizado.example",
-            "Access-Control-Request-Method": "POST",
+            "Origin": origen_malo,
+            "Access-Control-Request-Method": "GET",
         },
     )
-    assert response.status_code == 400
-    assert "access-control-allow-origin" not in response.headers
+    assert r_malo.headers.get("access-control-allow-origin") is None, (
+        "un origen no autorizado recibió la cabecera CORS"
+    )

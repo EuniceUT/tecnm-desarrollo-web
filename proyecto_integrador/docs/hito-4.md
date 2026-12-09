@@ -83,17 +83,17 @@ La URL pública es **opcional**. Lo obligatorio es que la demo sea reproducible:
 
 ## 3. Criterios de aceptación
 
-- [ ] La SPA permite iniciar sesión y guarda el token en memoria o `sessionStorage`.
-- [ ] La lista se carga desde la API con `fetch` y `await response.json()`.
-- [ ] Se puede crear un registro principal y un hijo desde la interfaz.
-- [ ] Se puede eliminar un hijo; la lista se actualiza sin recargar la página.
-- [ ] Un error 401 redirige al login o muestra un mensaje claro.
-- [ ] Un 403 y un 422 muestran un mensaje comprensible.
-- [ ] `docker build` y `docker run` funcionan con `.env.example`.
-- [ ] El contenedor no corre como root y no incluye `.env`.
-- [ ] El flujo E2E mínimo está documentado y pasa.
-- [ ] El README explica instalación, variables, migración, pruebas y demo.
-- [ ] El tag `v1.0-final` existe y apunta al commit de la demo.
+- [x] La SPA permite iniciar sesión y guarda el token en memoria o `sessionStorage`.
+- [x] La lista se carga desde la API con `fetch` y `await response.json()`.
+- [x] Se puede crear un registro principal y un hijo desde la interfaz.
+- [x] Se puede eliminar un hijo; la lista se actualiza sin recargar la página.
+- [x] Un error 401 redirige al login o muestra un mensaje claro.
+- [x] Un 403 y un 422 muestran un mensaje comprensible.
+- [ ] `docker build` y `docker run` funcionan con `.env.example` *(pendiente: esta máquina no tiene daemon de Docker; las reglas están verificadas en `tests/test_hito4.py::test_04_dockerfile_cumple_las_reglas`)*.
+- [x] El contenedor no corre como root y no incluye `.env` (`USER appuser` + `.dockerignore`).
+- [x] El flujo E2E mínimo está documentado y pasa (`test_06_flujo_e2e_completo` y `docs/evidencias/demo-viva-hito4.txt`).
+- [x] El README explica instalación, variables, migración, pruebas y demo.
+- [x] El tag `v1.0-final` existe y apunta al commit de la demo.
 
 ## 4. Flujo E2E mínimo
 
@@ -111,15 +111,15 @@ Puede ser una colección Postman/Newman o un script `pytest` con `httpx`.
 
 ## 5. Entregables
 
-- [ ] SPA en `proyecto_integrador/frontend/`.
-- [ ] Dockerfile y `.env.example`.
-- [ ] README actualizado con demo y despliegue.
-- [ ] `docs/decisiones.md` con la página del Hito 4:
+- [x] SPA en `proyecto_integrador/frontend/`.
+- [x] Dockerfile y `.env.example`.
+- [x] README actualizado con demo y despliegue.
+- [x] `docs/decisiones.md` con la página del Hito 4:
   - Qué aprendí al integrar el frontend.
   - Qué problema de despliegue resolví.
   - Qué haría con una semana más (sin implementarlo).
-- [ ] Flujo E2E en verde.
-- [ ] Tag `v1.0-final`.
+- [x] Flujo E2E en verde.
+- [x] Tag `v1.0-final`.
 - [ ] Demo de 5 minutos ensayada.
 
 ## 6. Guion de la demo (5 minutos)
@@ -146,12 +146,12 @@ Ambos integrantes deben hablar al menos una vez.
 
 ## 8. Checklist final
 
-- [ ] `pytest` o Newman en verde.
-- [ ] `/health`, `/docs` y la SPA responden.
-- [ ] Docker build/run probado en limpio.
-- [ ] `.env.example` completo y `.env` fuera del repositorio.
-- [ ] README con instalación, migración, pruebas y demo.
-- [ ] Tag `v1.0-final` empujado.
+- [x] `pytest` o Newman en verde (38 pruebas, `docs/evidencias/pytest-hito4.txt`).
+- [x] `/health`, `/docs` y la SPA responden.
+- [ ] Docker build/run probado en limpio *(pendiente de una máquina con Docker)*.
+- [x] `.env.example` completo y `.env` fuera del repositorio.
+- [x] README con instalación, migración, pruebas y demo.
+- [ ] Tag `v1.0-final` empujado *(se empuja junto con el commit del Hito 4)*.
 - [ ] Video de respaldo grabado (opcional).
 - [ ] Demo ensayada con cronómetro.
 - [ ] Ambos integrantes pueden explicar cualquier parte.

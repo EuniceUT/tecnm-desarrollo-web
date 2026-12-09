@@ -1,0 +1,4 @@
+# El CMD del Dockerfile es JSON con `sh -c`: si Git convierte LF a CRLF en
+# Windows, el contenedor falla al arrancar con "$'\r': command not found".
+Dockerfile text eol=lf
+*.sh text eol=lf

@@ -1,0 +1,32 @@
+# Secretos y entorno: NUNCA dentro de la imagen.
+.env
+.env.*
+!.env.example
+
+# Entornos virtuales y basura de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Datos locales (la base la crea Alembic al arrancar el contenedor)
+*.db
+*.sqlite3
+
+# Repositorio y herramientas
+.git/
+.gitignore
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Documentación y pruebas: no se necesitan para correr el servicio
+docs/
+tests/
+README.md
+GUIA.md

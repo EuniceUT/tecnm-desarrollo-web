@@ -1,1 +1,0 @@
-"""Comandos locales de operación."""

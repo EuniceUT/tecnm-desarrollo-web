@@ -1,3 +1,3 @@
-from src.models.entities import Base, Tablero, Tarea, Usuario
+from .orm import TableroORM, TareaORM, UsuarioORM
 
-__all__ = ["Base", "Tablero", "Tarea", "Usuario"]
+__all__ = ["UsuarioORM", "TableroORM", "TareaORM"]

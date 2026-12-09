@@ -1,37 +1,40 @@
-"""Hash de contraseñas y tokens de acceso JWT."""
-
+"""Seguridad: hash de contraseñas con bcrypt y tokens JWT firmados."""
 from datetime import datetime, timedelta, timezone
 
-from jose import JWTError, jwt
-from passlib.context import CryptContext
+import bcrypt
+import jwt
 
-from src.core.config import ACCESS_TOKEN_MINUTES, JWT_ALGORITHM, SECRET_KEY
-
-password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+from ..schemas.usuario import UsuarioOut
+from .config import obtener_config
 
 
 def hash_password(password: str) -> str:
-    return password_context.hash(password)
+    """Genera un hash bcrypt de la contraseña (nunca se guarda el texto plano)."""
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    """Compara una contraseña en texto plano contra su hash."""
     try:
-        return password_context.verify(password, password_hash)
-    except (ValueError, TypeError):
+        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+    except ValueError:
         return False
 
 
-def create_access_token(*, user_id: int, role: str) -> str:
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_MINUTES)
-    return jwt.encode(
-        {"sub": str(user_id), "rol": role, "exp": expires_at},
-        SECRET_KEY,
-        algorithm=JWT_ALGORITHM,
-    )
+def crear_token(usuario: UsuarioOut) -> str:
+    """Firma un JWT con el id, el rol y la expiración configurada."""
+    cfg = obtener_config()
+    ahora = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(usuario.id),
+        "rol": usuario.rol,
+        "iat": ahora,
+        "exp": ahora + timedelta(minutes=cfg.EXPIRA_MINUTOS),
+    }
+    return jwt.encode(payload, cfg.SECRET_KEY, algorithm=cfg.ALGORITMO_JWT)
 
 
-def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, SECRET_KEY, algorithms=[JWT_ALGORITHM])
-
-
-__all__ = ["JWTError", "create_access_token", "decode_access_token", "hash_password", "verify_password"]
+def decodificar_token(token: str) -> dict:
+    """Valida la firma y la expiración; lanza jwt.InvalidTokenError si no es válido."""
+    cfg = obtener_config()
+    return jwt.decode(token, cfg.SECRET_KEY, algorithms=[cfg.ALGORITMO_JWT])

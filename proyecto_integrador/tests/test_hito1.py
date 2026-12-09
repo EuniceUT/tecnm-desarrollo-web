@@ -1,79 +1,106 @@
-"""Ocho pruebas HTTP del contrato definido en el Hito 1."""
+"""Hito 1 · Contrato y mock (adaptado al Hito 2: las rutas piden JWT).
+
+Ocho pruebas HTTP: casos felices, validación, errores semánticos (404)
+y método no permitido (405).
+"""
 
 
-def test_crear_tablero_valido_devuelve_201_id_y_conteo(client, auth_headers):
-    contract = client.get("/openapi.json").json()
-    assert contract["info"]["version"] == "0.3.0"
-    assert "TableroOut" in contract["components"]["schemas"]
-    assert "TareaOut" in contract["components"]["schemas"]
-    assert client.get("/health").json() == {"status": "ok"}
-    response = client.post(
-        "/api/tableros", json={"nombre": "Proyecto web"}, headers=auth_headers()
+def test_01_crear_tablero_valido(cliente, encabezados):
+    """POST /api/tableros con datos válidos responde 201."""
+    r = cliente.post(
+        "/api/tableros",
+        json={"nombre": "Proyecto integrador", "descripcion": "Curso DAB-2201"},
+        headers=encabezados,
     )
-    assert response.status_code == 201
-    assert response.json()["id"] > 0
-    assert response.json()["total_tareas"] == 0
+    assert r.status_code == 201
+    cuerpo = r.json()
+    assert cuerpo["nombre"] == "Proyecto integrador"
+    assert cuerpo["usuario_id"] == 1
+    assert "id" in cuerpo
 
 
-def test_tablero_invalido_devuelve_422_con_sobre_uniforme(client, auth_headers):
-    response = client.post("/api/tableros", json={"nombre": "   "}, headers=auth_headers())
-    assert response.status_code == 422
-    assert response.json()["error"]["codigo"] == "VALIDACION"
-    assert response.json()["error"]["detalles"]
-
-
-def test_listar_tableros_devuelve_lista_del_usuario(client, auth_headers, create_board):
-    create_board("Plan académico")
-    response = client.get("/api/tableros", headers=auth_headers())
-    assert response.status_code == 200
-    assert [board["nombre"] for board in response.json()["tableros"]] == ["Plan académico"]
-
-
-def test_crear_tarea_valida_devuelve_201(client, auth_headers, create_board):
-    board = create_board()
-    response = client.post(
-        f"/api/tableros/{board['id']}/tareas",
-        json={"titulo": "Preparar OpenAPI", "prioridad": "alta"},
-        headers=auth_headers(),
+def test_02_crear_tablero_invalido(cliente, encabezados):
+    """POST /api/tableros con nombre vacío responde 422 (validación de Pydantic)."""
+    r = cliente.post(
+        "/api/tableros", json={"nombre": "   "}, headers=encabezados
     )
-    assert response.status_code == 201
-    assert response.json()["titulo"] == "Preparar OpenAPI"
+    assert r.status_code == 422
 
 
-def test_crear_tarea_en_tablero_inexistente_devuelve_404(client, auth_headers):
-    response = client.post(
-        "/api/tableros/99999/tareas", json={"titulo": "Imposible"}, headers=auth_headers()
+def test_03_listar_tableros(cliente, encabezados):
+    """GET /api/tableros responde 200 con la lista de los míos."""
+    cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
     )
-    assert response.status_code == 404
-    assert response.json()["error"]["codigo"] == "NO_ENCONTRADO"
+    r = cliente.get("/api/tableros", headers=encabezados)
+    assert r.status_code == 200
+    assert isinstance(r.json(), list)
+    nombres = [t["nombre"] for t in r.json()]
+    # "Bienvenida" la crea el registro (Hito 3); "Personal" la crea esta prueba.
+    assert "Personal" in nombres
+    assert all(t["usuario_id"] == 1 for t in r.json())
 
 
-def test_listar_tareas_devuelve_envoltorio_y_contenido(client, auth_headers, create_board):
-    board = create_board()
-    client.post(
-        f"/api/tableros/{board['id']}/tareas",
-        json={"titulo": "Escribir documentación"},
-        headers=auth_headers(),
-    )
-    response = client.get(f"/api/tableros/{board['id']}/tareas", headers=auth_headers())
-    assert response.status_code == 200
-    assert response.json()["tareas"][0]["titulo"] == "Escribir documentación"
-
-
-def test_eliminar_tarea_y_consultarla_devuelve_204_y_404(client, auth_headers, create_board):
-    board = create_board()
-    task = client.post(
-        f"/api/tableros/{board['id']}/tareas",
-        json={"titulo": "Terminar tarea"},
-        headers=auth_headers(),
+def test_04_crear_tarea_valida(cliente, encabezados):
+    """POST /api/tableros/{id}/tareas responde 201 con estado por defecto."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
     ).json()
-    deleted = client.delete(f"/api/tareas/{task['id']}", headers=auth_headers())
-    missing = client.get(f"/api/tareas/{task['id']}", headers=auth_headers())
-    assert deleted.status_code == 204
-    assert missing.status_code == 404
+    r = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Comprar material"},
+        headers=encabezados,
+    )
+    assert r.status_code == 201
+    cuerpo = r.json()
+    assert cuerpo["titulo"] == "Comprar material"
+    assert cuerpo["estado"] == "pendiente"
+    assert cuerpo["prioridad"] == "media"
 
 
-def test_verbo_no_permitido_devuelve_405_y_no_404(client, auth_headers):
-    response = client.patch("/api/tareas/1", json={"titulo": "Cambio"}, headers=auth_headers())
-    assert response.status_code == 405
-    assert response.json()["error"]["codigo"] == "METODO_NO_PERMITIDO"
+def test_05_tarea_en_tablero_inexistente(cliente, encabezados):
+    """Crear una tarea en un tablero que no existe responde 404."""
+    r = cliente.post(
+        "/api/tableros/999/tareas",
+        json={"titulo": "Huérfana"},
+        headers=encabezados,
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Tablero no encontrado"
+
+
+def test_06_eliminar_tarea(cliente, encabezados):
+    """DELETE /api/tareas/{id} responde 204 sin contenido."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
+    ).json()
+    tarea = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Borrar"},
+        headers=encabezados,
+    ).json()
+    r = cliente.delete(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    assert r.status_code == 204
+    assert r.content == b""
+
+
+def test_07_obtener_tarea_eliminada(cliente, encabezados):
+    """Consultar una tarea eliminada responde 404."""
+    tablero = cliente.post(
+        "/api/tableros", json={"nombre": "Personal"}, headers=encabezados
+    ).json()
+    tarea = cliente.post(
+        f"/api/tableros/{tablero['id']}/tareas",
+        json={"titulo": "Efímera"},
+        headers=encabezados,
+    ).json()
+    cliente.delete(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    r = cliente.get(f"/api/tareas/{tarea['id']}", headers=encabezados)
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Tarea no encontrada"
+
+
+def test_08_metodo_no_permitido(cliente, encabezados):
+    """DELETE sobre la colección de tableros no está definido: 405."""
+    r = cliente.delete("/api/tableros", headers=encabezados)
+    assert r.status_code == 405

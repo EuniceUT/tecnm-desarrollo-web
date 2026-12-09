@@ -1,34 +1,28 @@
-"""Configuración de entorno sin guardar secretos en el código."""
+from functools import lru_cache
 
-from __future__ import annotations
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-import os
-import secrets
-from pathlib import Path
 
-from dotenv import load_dotenv
+class Configuracion(BaseSettings):
+    """Configuración desde variables de entorno (.env) con valores por defecto seguros."""
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(PROJECT_ROOT / ".env")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./proyecto.db")
-# En desarrollo local se genera una clave efímera si no existe .env. En producción
-# SECRET_KEY debe definirse explícitamente; el token pierde validez al reiniciar
-# mientras se use esta clave efímera.
-SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_urlsafe(48)
-JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
-ENVIRONMENT = os.getenv("ENTORNO", "dev").lower()
-if ENVIRONMENT == "production" and not os.getenv("SECRET_KEY"):
-    raise RuntimeError("SECRET_KEY es obligatoria cuando ENTORNO=production")
-if ENVIRONMENT == "production" and (
-    len(SECRET_KEY) < 32 or SECRET_KEY.startswith("REEMPLAZA_ESTO")
-):
-    raise RuntimeError("SECRET_KEY debe ser privada y tener al menos 32 caracteres en producción")
+    DATABASE_URL: str = "sqlite:///proyecto.db"
+    SECRET_KEY: str = "clave-secreta-de-desarrollo-cambiar-en-produccion-0123456789"
+    ENTORNO: str = "dev"
+    ALGORITMO_JWT: str = "HS256"
+    EXPIRA_MINUTOS: int = 60
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5500"
 
-DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5500"
-CORS_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
-    if origin.strip()
-]
+    @property
+    def origenes_cors(self) -> list[str]:
+        """Lista blanca de orígenes permitidos (nunca '*')."""
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+
+@lru_cache
+def obtener_config() -> Configuracion:
+    return Configuracion()
